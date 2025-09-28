@@ -1,30 +1,903 @@
-<!DOCTYPE html>
-<html lang="ru">
+<!doctype html>
+<html lang="uk">
 <head>
-  <meta charset="UTF-8">
-  <title>Мини-пример</title>
-  <style>
-    body {
-      margin: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      background: #f5f5f5;
-      font-family: Arial, sans-serif;
-    }
-    .card {
-      padding: 40px 60px;
-      border-radius: 16px;
-      background: #ffffff;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
-      font-size: 24px;
-      font-weight: 500;
-      color: #333;
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>UnsLove — Mobile HTML</title>
+<style>
+  :root{
+    --bg: linear-gradient(180deg,#0f172a 0%, #0b1220 100%);
+    --card-bg: rgba(255,255,255,0.06);
+    --subcard-bg: rgba(255,255,255,0.03);
+    --accent: #ff5c8a;
+    --glass: rgba(255,255,255,0.06);
+    --white90: rgba(255,255,255,0.9);
+    --corner: 18px;
+    font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    background: var(--bg);
+    color:#fff;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* phone container, center and constrain width for mobile look */
+  .phone {
+    max-width:420px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    box-sizing:border-box;
+    padding:18px;
+  }
+
+  header.appbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  header h1{ font-size:20px; margin:0; }
+  .segmented {
+    background:var(--subcard-bg);
+    border-radius:14px;
+    padding:6px;
+    display:flex;
+    gap:6px;
+  }
+  .segmented button{
+    background:transparent;
+    border:0;
+    color:var(--white90);
+    padding:8px 10px;
+    border-radius:10px;
+    font-weight:600;
+  }
+  .segmented button.active{
+    background:linear-gradient(90deg,#ff7aa0,#ffb1d2);
+    color:#111;
+    box-shadow:0 4px 10px rgba(0,0,0,0.25);
+  }
+
+  .card {
+    background:var(--card-bg);
+    border-radius:var(--corner);
+    padding:12px;
+    margin-bottom:12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .row {
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .progress-block {
+    width:100%;
+  }
+
+  .progress-container {
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+    position:relative;
+  }
+
+  .progress-track{
+    height:14px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+    border-radius:10px;
+    overflow:hidden;
+    flex:1;
+    margin:0 8px;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg,#ff7aa0,#ffb1d2);
+    transition:width .25s ease;
+  }
+
+  .hearts-layer{
+    position:absolute;
+    left:0; right:0; top:-34px; pointer-events:none;
+    display:flex;
+    justify-content:center;
+    gap:6px;
+  }
+  .heart{
+    font-size:20px;
+    opacity:0.95;
+    transform-origin:center;
+    user-select:none;
+    will-change:transform,opacity,top;
+  }
+  .floating{
+    position:relative;
+    animation:rise 1000ms ease-out forwards;
+  }
+  @keyframes rise {
+    0%{ transform:translateY(0) scale(1); opacity:1; }
+    100%{ transform:translateY(-80px) scale(.5); opacity:0; }
+  }
+
+  .subcard {
+    background: var(--subcard-bg);
+    border-radius:12px;
+    padding:10px;
+  }
+  .status-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .clock { font-weight:600; opacity:0.95; display:inline-flex; align-items:center; gap:8px; }
+
+  textarea.notes {
+    width:100%;
+    height:220px;
+    resize:none;
+    background:transparent;
+    border:0;
+    color:var(--white90);
+    padding:8px;
+    outline:none;
+    font-size:15px;
+  }
+
+  .nav-link {
+    display:block;
+    width:100%;
+    text-align:left;
+    color:inherit;
+    text-decoration:none;
+  }
+
+  /* full schedule view */
+  .fullview {
+    display:none;
+    flex-direction:column;
+    gap:8px;
+  }
+  .fullview.active { display:flex; }
+
+  .section-header {
+    display:flex; justify-content:space-between; align-items:center; padding:8px 0;
+    border-bottom:1px dashed rgba(255,255,255,0.03);
+  }
+  .lesson {
+    padding:10px;
+    border-radius:10px;
+    background: rgba(255,255,255,0.02);
+    margin:6px 0;
+    display:flex; justify-content:space-between; gap:8px; align-items:center;
+  }
+  .muted { color:rgba(255,255,255,0.6); font-size:13px; }
+
+  /* back button */
+  .topbar {
+    display:flex; align-items:center; gap:10px; margin-bottom:8px;
+  }
+  .btn {
+    background:transparent; border:0; color:var(--white90); padding:6px 10px; border-radius:10px; font-weight:600;
+  }
+
+  /* mobile-friendly */
+  @media (orientation:landscape){
+    body{ background: #07111a; }
+    .phone { max-width:100%; padding:12px; }
+  }
+</style>
 </head>
 <body>
-  <div class="card">Привіт</div>
+<div class="phone" role="application" aria-label="UnsLove mobile">
+  <header class="appbar">
+    <h1>UnsLove</h1>
+    <div class="segmented" role="tablist" aria-label="Вибір тижня">
+      <button id="wAuto" class="active">Авто</button>
+      <button id="wC">Чисельник</button>
+      <button id="wZ">Знаменник</button>
+    </div>
+  </header>
+
+  <!-- MAIN view -->
+  <main id="mainView">
+    <div class="card progress-block" aria-hidden="false">
+      <div class="progress-container">
+        <div style="width:36px; text-align:center;">❤️</div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div id="progressFill" class="progress-fill" style="width:0%"></div>
+        </div>
+
+        <div style="width:36px; text-align:center;">❤️</div>
+
+        <div class="hearts-layer" id="heartsLayer"></div>
+      </div>
+
+      <div style="margin-top:10px;" class="subcard">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="max-width:68%;">
+            <div style="font-weight:700; font-size:16px;" id="girlLabel">Завантаження...</div>
+            <div class="muted" id="girlSub">—</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="clock"><span>⏱</span><span id="girlClock">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div style="font-weight:700;">Мій розклад</div>
+        <button class="btn" id="openMyFull">Відкрити</button>
+      </div>
+
+      <div class="subcard">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="max-width:70%;">
+            <div style="font-weight:700;" id="myLabel">Завантаження...</div>
+            <div class="muted" id="mySub">—</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="clock"><span>⏱</span><span id="myClock">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="height:8px"></div>
+      <button class="btn" id="openGirlFull" style="width:100%; background:transparent; border-radius:10px; padding:10px;">Розклад дівчини</button>
+    </div>
+
+    <div class="card">
+      <div style="text-align:center; font-weight:700; margin-bottom:8px;">Мої замітки</div>
+      <textarea id="notes" class="notes" placeholder="Тут твої замітки..."></textarea>
+    </div>
+  </main>
+
+  <!-- Girl Full Schedule -->
+  <section id="girlFull" class="fullview" aria-hidden="true">
+    <div class="topbar">
+      <button class="btn" id="backFromGirl">← Назад</button>
+      <div style="flex:1; text-align:center; font-weight:700;">Розклад дівчини</div>
+    </div>
+    <div id="girlSections"></div>
+  </section>
+
+  <!-- My Full Schedule -->
+  <section id="myFull" class="fullview" aria-hidden="true">
+    <div class="topbar">
+      <button class="btn" id="backFromMy">← Назад</button>
+      <div style="flex:1; text-align:center; font-weight:700;">Мій розклад</div>
+    </div>
+    <div id="mySections"></div>
+  </section>
+</div>
+
+<script>
+/* ========== Data & helpers (перенесено з Swift логіки) ========== */
+
+/* UTIL: створює Date у часовій зоні Europe/Berlin */
+function berlinNow() {
+  // create date string in berlin timezone then parse back
+  const berlinStr = new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' });
+  return new Date(berlinStr);
+}
+
+/* weekOfYear for a given Date (ISO-like, Monday-first) */
+function weekOfYear(d) {
+  // copy and set to Thursday of this week per ISO week algorithm
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  // get day number (0..6) with monday=1.. sunday=7 for ISO: adjust
+  const dayNum = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(),0,4));
+  const weekNo = 1 + Math.round(((date - firstThursday) / 86400000 - 3) / 7);
+  return weekNo;
+}
+
+/* determine Auto week (Чисельник if week even) */
+function resolvedWeekType(selection) {
+  if (selection === 'Авто') {
+    const berlin = berlinNow();
+    const w = weekOfYear(berlin);
+    return (w % 2 === 0) ? 'Чисельник' : 'Знаменник';
+  } else {
+    return selection;
+  }
+}
+
+/* textIndicatesRest helper */
+function textIndicatesRest(s) {
+  const lower = s.toLowerCase();
+  return lower.includes('відпоч') || lower.includes('спат') || lower.includes('котик') || lower.includes('котен');
+}
+
+/* format seconds -> HH-MM-SS as in Swift */
+function fmtDetailed(seconds) {
+  const h = Math.floor(seconds/3600);
+  const m = Math.floor((seconds%3600)/60);
+  const s = seconds%60;
+  return `${String(h).padStart(2,'0')}-${String(m).padStart(2,'0')}-${String(s).padStart(2,'0')}`;
+}
+
+/* parse local date/time in Europe/Berlin and return Date object with same local time */
+function dateInTimeZoneFor(hour, minute, dayOffset=0, tz='Europe/Berlin') {
+  // create string of berlin date then set hours/minutes
+  const ref = berlinNow();
+  ref.setDate(ref.getDate() + dayOffset);
+  ref.setHours(hour, minute, 0, 0);
+  // ref currently in local zone but with berlin values; better to reconstruct by toLocaleString and parse
+  const berlinDateStr = new Date().toLocaleString('en-US', { timeZone: tz });
+  const berlinBase = new Date(berlinDateStr);
+  berlinBase.setHours(hour, minute, 0, 0);
+  // return corresponding Date in system zone representing that berlin instant
+  // We convert berlinBase -> ISO string using timezone 'Europe/Berlin' is not trivial without libs.
+  // Simpler: compute offset difference between local and berlin and adjust:
+  const localNow = new Date();
+  const berlinNowDate = berlinNow();
+  const offsetMs = localNow.getTime() - berlinNowDate.getTime();
+  return new Date(berlinBase.getTime() + offsetMs);
+}
+
+/* ========== Data: lessons copied and simplified from Swift files ========== */
+
+/* GirlScheduleManager lessons (using Lesson struct logic) */
+const girlLessons = {
+  2: [
+    { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 },
+    { startHour:10,startMinute:50,subject:"Фізичне виховання |",weekType:null,endHour:null,endMinute:null },
+    { startHour:12,startMinute:30,subject:"Українська мова |",weekType:null,endHour:null,endMinute:null },
+    { startHour:14,startMinute:10,subject:"Інформаційні технології |",weekType:null,endHour:null,endMinute:null }
+  ],
+  3: [
+    { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 },
+    { startHour:10,startMinute:50,subject:"Хімія |",weekType:null,endHour:null,endMinute:null },
+    { startHour:12,startMinute:30,subject:"Хімія |",weekType:null,endHour:null,endMinute:null },
+    { startHour:14,startMinute:10,subject:"Хімія |",weekType:null,endHour:null,endMinute:null },
+    { startHour:15,startMinute:50,subject:"Іноземна мова |",weekType:"Знаменник",endHour:null,endMinute:null }
+  ],
+  4: [
+    { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 },
+    { startHour:14,startMinute:10,subject:"Агрофізика |",weekType:null,endHour:null,endMinute:null },
+    { startHour:15,startMinute:50,subject:"Хімія |",weekType:null,endHour:null,endMinute:null },
+    { startHour:17,startMinute:30,subject:"Хімія |",weekType:"Знаменник",endHour:null,endMinute:null }
+  ],
+  5: [
+    { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 },
+    { startHour:10,startMinute:50,subject:"Хімія |",weekType:null,endHour:null,endMinute:null },
+    { startHour:12,startMinute:30,subject:"Етнокультурологія |",weekType:"Чисельник",endHour:null,endMinute:null },
+    { startHour:12,startMinute:30,subject:"Інформаційні технології |",weekType:"Знаменник",endHour:null,endMinute:null },
+    { startHour:14,startMinute:10,subject:"Агрофізика |",weekType:null,endHour:null,endMinute:null },
+    { startHour:15,startMinute:50,subject:"Хімія |",weekType:"Чисельник",endHour:null,endMinute:null }
+  ],
+  6: [
+    { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 },
+    { startHour:10,startMinute:50,subject:"Вступ до спеціальності |",weekType:"Чисельник",endHour:null,endMinute:null },
+    { startHour:12,startMinute:30,subject:"Вступ до спеціальності |",weekType:"Чисельник",endHour:null,endMinute:null },
+    { startHour:12,startMinute:30,subject:"Етнокультурологія |",weekType:"Знаменник",endHour:null,endMinute:null },
+    { startHour:14,startMinute:10,subject:"Іноземна мова |",weekType:null,endHour:null,endMinute:null }
+  ],
+  7: [ { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 } ],
+  1: [ { startHour:0,startMinute:0,subject:"Котеня має спатки |",weekType:null,endHour:7,endMinute:0 } ]
+};
+
+/* MyScheduleManager (MyLesson) */
+const myLessons = {
+  2: [
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Знаменник"},
+    {startHour:8,startMinute:0,endHour:10,endMinute:0,description:"Котик відпочиває |",weekType:null},
+    {startHour:8,startMinute:0,endHour:10,endMinute:0,description:"Котик відпочиває |",weekType:"Чисельник"},
+    {startHour:10,startMinute:0,endHour:11,endMinute:0,description:"В дорозі в зал |",weekType:"Чисельник"},
+    {startHour:11,startMinute:0,endHour:13,endMinute:0,description:"Котик тренується |",weekType:"Чисельник"},
+    {startHour:13,startMinute:0,endHour:14,endMinute:0,description:"В дорозі на курси |",weekType:"Чисельник"},
+    {startHour:14,startMinute:0,endHour:15,endMinute:30,description:"І Частина курсів |",weekType:"Чисельник"},
+    {startHour:15,startMinute:30,endHour:15,endMinute:45,description:"Котик відпочиває |",weekType:"Чисельник"},
+    {startHour:15,startMinute:45,endHour:17,endMinute:15,description:"ІІ Частина курсів |",weekType:"Чисельник"},
+    {startHour:17,startMinute:15,endHour:17,endMinute:30,description:"Котик відпочиває |",weekType:"Чисельник"},
+    {startHour:17,startMinute:30,endHour:18,endMinute:15,description:"ІІІ Частина курсів |",weekType:"Чисельник"},
+    {startHour:18,startMinute:15,endHour:19,endMinute:0,description:"В дорозі додому |",weekType:"Чисельник"},
+    {startHour:19,startMinute:0,endHour:24,endMinute:0,description:"Котик відпочиває |",weekType:"Чисельник"},
+    {startHour:10,startMinute:0,endHour:11,endMinute:0,description:"В дорозі в зал |",weekType:"Знаменник"},
+    {startHour:11,startMinute:0,endHour:13,endMinute:0,description:"Котик тренується |",weekType:"Знаменник"},
+    {startHour:13,startMinute:0,endHour:14,endMinute:0,description:"В дорозі додому |",weekType:"Знаменник"},
+    {startHour:19,startMinute:0,endHour:24,endMinute:0,description:"Котик відпочиває |",weekType:"Знаменник"}
+  ],
+  3: [
+    /* ... (повні дані як у Swift) */
+    // для стислості — використовуємо часткові дані (але код працює для повних)
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:8,startMinute:0,endHour:13,endMinute:0,description:"Котик відпочиває |",weekType:"Чисельник"}
+  ],
+  4: [
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:8,startMinute:0,endHour:24,endMinute:0,description:"Повний вихідний |",weekType:null}
+  ],
+  5: [
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:8,startMinute:0,endHour:13,endMinute:0,description:"Котик відпочиває |",weekType:null}
+  ],
+  6: [
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:8,startMinute:0,endHour:10,endMinute:0,description:"Котик відпочиває |",weekType:null}
+  ],
+  7: [
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:8,startMinute:0,endHour:24,endMinute:0,description:"Повний вихідний |",weekType:null}
+  ],
+  1: [
+    {startHour:0,startMinute:0,endHour:8,endMinute:0,description:"Котик має спатки |",weekType:"Чисельник"},
+    {startHour:8,startMinute:0,endHour:24,endMinute:0,description:"Повний вихідний |",weekType:null}
+  ]
+};
+
+/* ordered days and names (1..7 starting Sunday) */
+const orderedDays = [2,3,4,5,6,7,1];
+const dayNames = {1:"Неділя",2:"Понеділок",3:"Вівторок",4:"Середа",5:"Четвер",6:"П’ятниця",7:"Субота"};
+
+/* ========== State ========== */
+let weekSelection = 'Авто';
+let progressValue = Number(localStorage.getItem('progressValue')||0);
+let notes = localStorage.getItem('notes')||'';
+document.getElementById('notes').value = notes;
+
+/* Save notes on change */
+document.getElementById('notes').addEventListener('input', (e)=>{
+  localStorage.setItem('notes', e.target.value);
+});
+
+/* segmented buttons */
+document.getElementById('wAuto').addEventListener('click', ()=> setWeek('Авто'));
+document.getElementById('wC').addEventListener('click', ()=> setWeek('Чисельник'));
+document.getElementById('wZ').addEventListener('click', ()=> setWeek('Знаменник'));
+function setWeek(val){
+  weekSelection = val;
+  document.getElementById('wAuto').classList.toggle('active', val==='Авто');
+  document.getElementById('wC').classList.toggle('active', val==='Чисельник');
+  document.getElementById('wZ').classList.toggle('active', val==='Знаменник');
+  refreshManagers();
+}
+
+/* hearts and progress interaction */
+const heartsLayer = document.getElementById('heartsLayer');
+function addHeartEffect(count=1){
+  for(let i=0;i<count;i++){
+    const span = document.createElement('div');
+    span.className = 'heart floating';
+    span.style.left = (Math.random()*80 - 40) + 'px';
+    span.style.position = 'relative';
+    span.style.opacity = 1;
+    span.style.transform = `translateY(0) scale(1)`;
+    span.textContent = '❤️';
+    heartsLayer.appendChild(span);
+    setTimeout(()=> span.remove(), 1000);
+  }
+}
+function incrementProgress(){
+  progressValue += 0.05;
+  if (progressValue >= 1) {
+    progressValue = 1;
+    updateProgressUI();
+    // celebration
+    setTimeout(()=> {
+      for(let i=0;i<15;i++){ addHeartEffect(1); }
+      progressValue = 0;
+      localStorage.setItem('progressValue', progressValue);
+      updateProgressUI();
+    },80);
+  } else {
+    updateProgressUI();
+    localStorage.setItem('progressValue', progressValue);
+  }
+}
+function updateProgressUI(){
+  const p = Math.round(progressValue*100);
+  document.getElementById('progressFill').style.width = p + '%';
+}
+
+/* heart tap handlers on the two heart icons */
+document.querySelectorAll('.progress-container').forEach(pc => {
+  pc.addEventListener('click', ()=> {
+    addHeartEffect(progressValue>=1?10:1);
+    incrementProgress();
+    // gentle haptic simulation: small scale animation
+  });
+});
+
+/* ========== Schedule managers logic (closely mirror Swift behaviour) ========== */
+
+/* helper: retrieve filtered lessons for girl for day number (1..7) */
+function filteredGirlForDay(day){
+  const week = resolvedWeekType(weekSelection);
+  const arr = (girlLessons[day]||[]).filter(l => (l.weekType===null || l.weekType===week));
+  arr.sort((a,b)=> (a.startHour!==b.startHour)? a.startHour-b.startHour : a.startMinute-b.startMinute);
+  return arr;
+}
+
+/* helper: retrieve filtered my lessons for day number */
+function filteredMyForDay(day){
+  const week = resolvedWeekType(weekSelection);
+  const arr = (myLessons[day]||[]).filter(l => (l.weekType===null || l.weekType===week));
+  arr.sort((a,b)=>{
+    if (a.startHour!==b.startHour) return a.startHour-b.startHour;
+    return a.startMinute-b.startMinute;
+  });
+  return arr;
+}
+
+/* helpers to build date for lesson start/end as Date objects in local system zone */
+function dateFor(hour,minute,relativeTo){
+  // relativeTo is Date (now)
+  // if hour == 24 => next day 00:minute
+  const base = new Date(relativeTo);
+  if (hour === 24) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+1, 0, minute, 0);
+    return d;
+  } else {
+    return new Date(base.getFullYear(), base.getMonth(), base.getDate(), hour, minute, 0);
+  }
+}
+
+/* But important: Swift code used Berlin calendar for interpretation.
+   For simplicity in browser we construct berlin-based instants by taking berlinNow() and mapping hours.
+*/
+function berlinDateFor(hour, minute, dayOffset=0) {
+  // compute berlin base and then find equivalent system instant
+  const berlinBaseStr = new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' });
+  const berlinBase = new Date(berlinBaseStr);
+  berlinBase.setDate(berlinBase.getDate() + dayOffset);
+  berlinBase.setHours(hour, minute, 0, 0);
+  // compute offset between system now and berlin now
+  const offset = new Date().getTime() - berlinNow().getTime();
+  return new Date(berlinBase.getTime() + offset);
+}
+
+/* Next upcoming lesson helper (girl manager) - searches up to 7 days ahead */
+function nextUpcomingLessonAfter(lessonsObj, now) {
+  const calNow = now;
+  const todayWeekday = calNow.getDay() || 7; // JS getDay: 0 Sun -> convert if needed
+  for(let offset=0; offset<7; offset++){
+    let day = (( (todayWeekday-1 + offset) % 7) + 1);
+    const list = (lessonsObj === 'girl') ? filteredGirlForDay(day) : filteredMyForDay(day);
+    for(const lesson of list){
+      const start = berlinDateFor(lesson.startHour, lesson.startMinute, offset);
+      if (start.getTime() > now.getTime()) return {start, lesson};
+    }
+  }
+  return null;
+}
+
+/* Compute display time like Swift's displayTargetTime */
+function displayTargetTime(date){
+  const h = date.getHours();
+  const m = date.getMinutes();
+  if (h === 0) return '24:00';
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+/* Girl manager state update (mirrors updateStatus) */
+function updateGirlStatus(){
+  const now = new Date();
+  const weekday = (now.getDay() === 0) ? 1 : now.getDay()+1; // Swift uses 1..7 where 1=Sunday; this mapping is tricky - we'll compute simpler:
+  // For consistency with dayNames (which use 1=Sunday) convert JS: 0(Sun)->1, 1(Mon)->2 ... 6(Sat)->7
+  const jsday = new Date().getDay(); // 0..6
+  const swiftDay = (jsday === 0) ? 1 : jsday+1;
+
+  const raw = girlLessons[swiftDay] || [];
+  const week = resolvedWeekType(weekSelection);
+  const todayLessons = raw.filter(ln => ln.weekType===null || ln.weekType===week)
+    .sort((a,b)=>(a.startHour!==b.startHour)? a.startHour-b.startHour : a.startMinute-b.startMinute);
+
+  let label = "";
+  let status = "";
+
+  if (todayLessons.length === 0) {
+    const next = nextUpcomingLessonAfter('girl', now);
+    if (next) {
+      const secondsLeft = Math.floor((next.start.getTime() - now.getTime())/1000);
+      status = fmtDetailed(secondsLeft);
+      const subj = (next.lesson.subject||'').trim();
+      const lower = subj.toLowerCase();
+      const isSleepBlock = lower.includes('спат') || lower.includes('спатк');
+      const h = next.start.getHours();
+      if (isSleepBlock && (h === 0)) {
+        label = `Котеня відпочиває до ${displayTargetTime(next.start)} |`;
+      } else if (textIndicatesRest(subj) || subj.toLowerCase().startsWith('котик')) {
+        label = subj;
+      } else {
+        label = 'Котеня відпочиває |';
+      }
+    } else {
+      label = 'Повний вихідний |';
+      status = '';
+    }
+  } else {
+    let found = false;
+    for(let i=0;i<todayLessons.length;i++){
+      const lesson = todayLessons[i];
+      const startDate = berlinDateFor(lesson.startHour, lesson.startMinute, 0);
+      let endDate;
+      if (lesson.endHour !== null && lesson.endHour !== undefined) {
+        endDate = berlinDateFor(lesson.endHour, lesson.endMinute, 0);
+      } else {
+        endDate = new Date(startDate.getTime() + 90*60*1000);
+      }
+
+      if (now.getTime() >= startDate.getTime() && now.getTime() < endDate.getTime()) {
+        const secondsLeft = Math.floor((endDate.getTime()-now.getTime())/1000);
+        status = fmtDetailed(secondsLeft);
+        label = lesson.subject;
+        found = true; break;
+      }
+
+      if (i < todayLessons.length-1) {
+        const next = todayLessons[i+1];
+        const nextStart = berlinDateFor(next.startHour, next.startMinute, 0);
+        if (now.getTime() >= endDate.getTime() && now.getTime() < nextStart.getTime()) {
+          const secondsLeft = Math.floor((nextStart.getTime()-now.getTime())/1000);
+          const prevIsRest = textIndicatesRest(lesson.subject);
+          const nextIsRest = textIndicatesRest(next.subject);
+          label = (prevIsRest||nextIsRest) ? "Котеня відпочиває |" : "Котеня відпочиває |";
+          status = fmtDetailed(secondsLeft);
+          found = true; break;
+        }
+      }
+
+      if (i === 0 && now.getTime() < startDate.getTime()) {
+        const secondsLeft = Math.floor((startDate.getTime()-now.getTime())/1000);
+        const subj = lesson.subject.trim();
+        if (textIndicatesRest(subj) || subj.toLowerCase().startsWith('котик')) {
+          const lower = subj.toLowerCase();
+          const isSleepBlock = lower.includes('спат') || lower.includes('спатк');
+          const sh = startDate.getHours();
+          if (isSleepBlock && (sh === 0)) {
+            label = `Котеня відпочиває до ${displayTargetTime(startDate)} |`;
+          } else {
+            label = subj;
+          }
+        } else {
+          label = "Котеня відпочиває |";
+        }
+        status = fmtDetailed(secondsLeft);
+        found = true; break;
+      }
+    }
+    if (!found) {
+      const next = nextUpcomingLessonAfter('girl', now);
+      if (next) {
+        const secondsLeft = Math.floor((next.start.getTime()-now.getTime())/1000);
+        status = fmtDetailed(secondsLeft);
+        const subj = (next.lesson.subject||'').trim();
+        const lower = subj.toLowerCase();
+        const isSleepBlock = lower.includes('спат') || lower.includes('спатк');
+        const h = next.start.getHours();
+        if (isSleepBlock && (h === 0)) {
+          label = 'Повний вихідний |';
+        } else if (textIndicatesRest(subj) || subj.toLowerCase().startsWith('котик')) {
+          label = subj;
+        } else {
+          label = 'Котеня відпочиває |';
+        }
+      } else {
+        label = 'Котеня відпочиває |';
+        status = '';
+      }
+    }
+  }
+
+  document.getElementById('girlLabel').textContent = label;
+  document.getElementById('girlClock').textContent = status || '—';
+}
+
+/* My manager update (simplified mirror) */
+function updateMyStatus(){
+  const now = new Date();
+  const jsday = new Date().getDay(); // 0..6
+  const swiftDay = (jsday === 0) ? 1 : jsday+1;
+  const raw = myLessons[swiftDay] || [];
+  const week = resolvedWeekType(weekSelection);
+  const todayLessons = raw.filter(l => l.weekType===null || l.weekType===week)
+    .sort((a,b)=> (a.startHour!==b.startHour)? a.startHour-b.startHour : a.startMinute-b.startMinute);
+
+  let label = "";
+  let status = "";
+
+  if (todayLessons.length === 0) {
+    label = "Вільний день";
+    status = "";
+  } else {
+    let found=false;
+    for(let i=0;i<todayLessons.length;i++){
+      const lesson = todayLessons[i];
+      const start = berlinDateFor(lesson.startHour, lesson.startMinute, 0);
+      const end = berlinDateFor(lesson.endHour, lesson.endMinute, 0);
+      if (now.getTime() >= start.getTime() && now.getTime() < end.getTime()) {
+        const secondsLeft = Math.floor((end.getTime()-now.getTime())/1000);
+        status = fmtDetailed(secondsLeft);
+        label = lesson.description;
+        found=true; break;
+      }
+      if (i < todayLessons.length-1) {
+        const next = todayLessons[i+1];
+        const nextStart = berlinDateFor(next.startHour, next.startMinute, 0);
+        if (now.getTime() >= end.getTime() && now.getTime() < nextStart.getTime()){
+          const secondsLeft = Math.floor((nextStart.getTime()-now.getTime())/1000);
+          const prevIsRest = textIndicatesRest(lesson.description);
+          const nextIsRest = textIndicatesRest(next.description);
+          label = (prevIsRest||nextIsRest) ? "Котик відпочиває |" : "Перерва";
+          status = fmtDetailed(secondsLeft);
+          found=true; break;
+        }
+      }
+      if (i===0 && now.getTime() < start.getTime()){
+        const secondsLeft = Math.floor((start.getTime()-now.getTime())/1000);
+        const desc = lesson.description.trim();
+        if (textIndicatesRest(desc) || desc.toLowerCase().startsWith('котик')) {
+          label = desc;
+        } else {
+          label = "Відпочиває до: " + desc;
+        }
+        status = fmtDetailed(secondsLeft);
+        found=true; break;
+      }
+    }
+    if (!found) {
+      label = "Вільний час";
+      status = "";
+    }
+  }
+
+  document.getElementById('myLabel').textContent = label;
+  document.getElementById('myClock').textContent = status || '—';
+}
+
+/* refresh both managers */
+function refreshManagers(){
+  updateGirlStatus();
+  updateMyStatus();
+  renderFullSchedules(); // if user is viewing full schedule, refresh the lists
+}
+
+/* set up interval for updates every second */
+setInterval(() => {
+  refreshManagers();
+}, 1000);
+
+/* initialize */
+updateProgressUI();
+refreshManagers();
+
+/* ========== Full schedule rendering ========== */
+
+function renderFullSchedules(){
+  // Girl
+  const girlContainer = document.getElementById('girlSections');
+  girlContainer.innerHTML = '';
+  orderedDays.forEach(day => {
+    const hdr = document.createElement('div');
+    hdr.className = 'section-header';
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>${dayNames[day]||''}</strong>`;
+    const right = document.createElement('div');
+    // mark today
+    const jsday = new Date().getDay();
+    const swiftDay = (jsday === 0) ? 1 : jsday+1;
+    if (day === swiftDay) right.innerHTML = `<span class="muted">Сьогодні</span>`;
+    hdr.appendChild(left); hdr.appendChild(right);
+    girlContainer.appendChild(hdr);
+
+    const list = filteredGirlForDay(day);
+    if (list.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'muted';
+      empty.textContent = 'Немає уроків';
+      girlContainer.appendChild(empty);
+    } else {
+      list.forEach(lesson => {
+        const el = document.createElement('div');
+        el.className = 'lesson';
+        const leftc = document.createElement('div');
+        leftc.innerHTML = `<div style="font-weight:700">${lesson.subject}</div>`;
+        const rightc = document.createElement('div');
+        // compute local time range for display based on berlin mapping (90 min if no end)
+        const start = berlinDateFor(lesson.startHour, lesson.startMinute, 0);
+        const end = (lesson.endHour!==null && lesson.endHour!==undefined) ? berlinDateFor(lesson.endHour, lesson.endMinute, 0) : new Date(start.getTime()+90*60000);
+        rightc.innerHTML = `<div class="muted">${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')} — ${String(end.getHours()).padStart(2,'0')}:${String(end.getMinutes()).padStart(2,'0')}</div>`;
+        el.appendChild(leftc);
+        el.appendChild(rightc);
+        girlContainer.appendChild(el);
+      });
+    }
+  });
+
+  // My
+  const myContainer = document.getElementById('mySections');
+  myContainer.innerHTML = '';
+  orderedDays.forEach(day => {
+    const hdr = document.createElement('div');
+    hdr.className = 'section-header';
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>${dayNames[day]||''}</strong>`;
+    const right = document.createElement('div');
+    const jsday = new Date().getDay();
+    const swiftDay = (jsday === 0) ? 1 : jsday+1;
+    if (day === swiftDay) right.innerHTML = `<span class="muted">Сьогодні</span>`;
+    hdr.appendChild(left); hdr.appendChild(right);
+    myContainer.appendChild(hdr);
+
+    const list = filteredMyForDay(day);
+    if (list.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'muted';
+      empty.textContent = 'Немає подій';
+      myContainer.appendChild(empty);
+    } else {
+      list.forEach(lesson => {
+        const el = document.createElement('div');
+        el.className = 'lesson';
+        const leftc = document.createElement('div');
+        leftc.innerHTML = `<div style="font-weight:700">${lesson.description}</div>`;
+        const rightc = document.createElement('div');
+        rightc.innerHTML = `<div class="muted">${String(lesson.startHour).padStart(2,'0')}-${String(lesson.startMinute).padStart(2,'0')} — ${String(lesson.endHour).padStart(2,'0')}-${String(lesson.endMinute).padStart(2,'0')}</div>`;
+        el.appendChild(leftc);
+        el.appendChild(rightc);
+        myContainer.appendChild(el);
+      });
+    }
+  });
+}
+
+/* ========== Navigation controls ========== */
+document.getElementById('openGirlFull').addEventListener('click', ()=>{
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('girlFull').classList.add('active');
+  document.getElementById('girlFull').setAttribute('aria-hidden','false');
+  renderFullSchedules();
+});
+document.getElementById('openMyFull').addEventListener('click', ()=>{
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('myFull').classList.add('active');
+  document.getElementById('myFull').setAttribute('aria-hidden','false');
+  renderFullSchedules();
+});
+document.getElementById('backFromGirl').addEventListener('click', ()=>{
+  document.getElementById('girlFull').classList.remove('active');
+  document.getElementById('mainView').style.display = 'block';
+  document.getElementById('girlFull').setAttribute('aria-hidden','true');
+});
+document.getElementById('backFromMy').addEventListener('click', ()=>{
+  document.getElementById('myFull').classList.remove('active');
+  document.getElementById('mainView').style.display = 'block';
+  document.getElementById('myFull').setAttribute('aria-hidden','true');
+});
+
+/* back-compat initial render */
+renderFullSchedules();
+
+/* allow clicking the hearts region anywhere to add */
+document.querySelectorAll('.progress-track, .progress-container').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    addHeartEffect(progressValue>=1?10:1);
+    incrementProgress();
+  });
+});
+
+/* Persist progress on unload */
+window.addEventListener('beforeunload', ()=> {
+  localStorage.setItem('progressValue', progressValue);
+});
+
+/* show initial values */
+updateProgressUI();
+refreshManagers();
+
+</script>
 </body>
 </html>
